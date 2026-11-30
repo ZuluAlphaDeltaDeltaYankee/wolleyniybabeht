@@ -29,10 +29,23 @@
           const chunks=[];let received=0;const reader=response.body?.getReader();
           if(reader){for(;;){const item=await reader.read();if(item.done)break;chunks.push(item.value);received+=item.value.length;count(path,received);}}
           else{const b=new Uint8Array(await response.arrayBuffer());chunks.push(b);received=b.length;count(path,received);}
-          if(received!==sizes[path])throw new Error(`Incomplete download: ${path}`);
           bytes=new Uint8Array(received);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.length;}
-          const actual=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)),v=>v.toString(16).padStart(2,'0')).join('');
+          const digest=async b=>Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',b)),v=>v.toString(16).padStart(2,'0')).join('');
+          let actual=bytes.length===sizes[path]?await digest(bytes):'';
+          // Repair Git-normalized text only if the original checksum verifies it.
+          if(actual!==hashes[path]&&path.startsWith('data/')&&bytes.length<1048576&&!bytes.includes(0)){
+            try{
+              const text=new TextDecoder('utf-8',{fatal:true}).decode(bytes);
+              const lf=text.replace(/\r\n/g,'\n');
+              for(const candidate of [lf,lf.replace(/\n/g,'\r\n')]){
+                const repaired=new TextEncoder().encode(candidate);
+                if(repaired.length===sizes[path]&&await digest(repaired)===hashes[path]){bytes=repaired;actual=hashes[path];break;}
+              }
+            }catch{}
+          }
+          if(bytes.length!==sizes[path])throw new Error(`Incomplete download: ${path} (expected ${sizes[path]} bytes, received ${received})`);
           if(actual!==hashes[path])throw new Error(`Download checksum mismatch: ${path}`);
+          count(path,bytes.length);
         }finally{clearTimeout(timeout);}
         if(cache){try{await cache.put(cacheKey,new Response(bytes,{headers:{'Content-Length':String(bytes.length),'Content-Type':path.startsWith('game.wasm.')?'application/wasm':'application/octet-stream'}}));return true;}catch{}}
         memory.set(path,bytes);return false;

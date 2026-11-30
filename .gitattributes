@@ -1,2 +1,6 @@
 # Auto detect text files and perform LF normalization
 * text=auto
+
+# Packed game assets must keep their exact bytes.
+/data/** -text
+/game.wasm.* -text
