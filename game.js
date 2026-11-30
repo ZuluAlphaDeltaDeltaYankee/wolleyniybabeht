@@ -511,10 +511,14 @@ var ENVIRONMENT_IS_SHELL = !ENVIRONMENT_IS_WEB && !ENVIRONMENT_IS_NODE && !ENVIR
   const flush = () => {
     if (busy) return;
     busy = true;
-    FS.syncfs(false, e => {
+    const done = e => {
       busy = false;
-      if (e) err(`[save] ${e}`);
-    });
+      if (e && e.name === "InvalidStateError") {
+        for (const db of IDBFS.dbs.values()) IDBFS.forgetDB(db);
+        setTimeout(flush, 250);
+      } else if (e) err(`[save] ${e}`);
+    };
+    try { FS.syncfs(false, done); } catch (e) { done(e); }
   };
   Module.preRun = [].concat(Module.preRun || []);
   Module.preRun.push(() => {
@@ -2154,14 +2158,20 @@ var IDBFS = {
     }
     return mnt;
   },
-  syncfs: (mount, populate, callback) => {
+  syncfs: (mount, populate, callback, attempt = 0) => {
+    const finish = error => {
+      if (error && error.name === "InvalidStateError" && attempt < 2) {
+        for (const db of IDBFS.dbs.values()) IDBFS.forgetDB(db);
+        setTimeout(() => IDBFS.syncfs(mount, populate, callback, attempt + 1), 50);
+      } else callback(error);
+    };
     IDBFS.getLocalSet(mount, (err, local) => {
-      if (err) return callback(err);
+      if (err) return finish(err);
       IDBFS.getRemoteSet(mount, (err, remote) => {
-        if (err) return callback(err);
+        if (err) return finish(err);
         var src = populate ? remote : local;
         var dst = populate ? local : remote;
-        IDBFS.reconcile(src, dst, callback);
+        IDBFS.reconcile(src, dst, finish);
       });
     });
   },
@@ -2170,6 +2180,10 @@ var IDBFS = {
       value.close();
     }
     IDBFS.dbs.clear();
+  },
+  forgetDB: db => {
+    for (const [name,value] of IDBFS.dbs) if (value === db) IDBFS.dbs.delete(name);
+    try { db.close(); } catch (_) {}
   },
   getDB: (name, callback) => {
     // check the cache first
@@ -2205,6 +2219,8 @@ var IDBFS = {
       db = /** @type {IDBDatabase} */ (req.result);
       // add to the cache
       IDBFS.dbs.set(name, db);
+      db.onclose = () => { if (IDBFS.dbs.get(name) === db) IDBFS.dbs.delete(name); };
+      db.onversionchange = () => IDBFS.forgetDB(db);
       callback(null, db);
     };
     req.onerror = e => {
@@ -2268,6 +2284,7 @@ var IDBFS = {
           cursor.continue();
         };
       } catch (e) {
+        if (e.name === "InvalidStateError") IDBFS.forgetDB(db);
         return callback(e);
       }
     });
@@ -2389,8 +2406,15 @@ var IDBFS = {
     }
     var errored = false;
     var db = src.type === "remote" ? src.db : dst.db;
-    var transaction = db.transaction([ IDBFS_DB_STORE_NAME ], "readwrite");
-    var store = transaction.objectStore(IDBFS_DB_STORE_NAME);
+    var transaction, store;
+    try {
+      transaction = db.transaction([ IDBFS_DB_STORE_NAME ], "readwrite");
+      store = transaction.objectStore(IDBFS_DB_STORE_NAME);
+    } catch (e) {
+      if (e.name === "InvalidStateError") IDBFS.forgetDB(db);
+      callback(e);
+      return;
+    }
     function done(err) {
       if (err && !errored) {
         errored = true;
@@ -8026,7 +8050,7 @@ function _uew_js_frame_request(seq) {
       w();
     }
   };
-  (typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : setTimeout)(go);
+  uewScheduleFrame(go);
 }
 
 function _uew_rf_find(path, size, mtime) {
@@ -10470,6 +10494,20 @@ function _uewg_view_create(jsonPtr) {
   }
 }
 
+function uewScheduleFrame(callback) {
+  if (typeof requestAnimationFrame === "undefined") return setTimeout(callback, 16);
+  let finished = false, animation;
+  const finish = () => {
+    if (finished) return;
+    finished = true;
+    clearTimeout(timer);
+    if (animation !== undefined) cancelAnimationFrame(animation);
+    callback();
+  };
+  const timer = setTimeout(finish, typeof document !== "undefined" && document.hidden ? 33 : 250);
+  animation = requestAnimationFrame(finish);
+}
+
 function _web_canvas_h() {
   const c = Module.canvas || (typeof document !== "undefined" && document.getElementById("canvas"));
   return c ? c.height : 720;
@@ -11595,7 +11633,7 @@ __asyncjs__uew_rf_read.sig = "iidii";
 
 function __asyncjs__host_frame_yield() {
   return Asyncify.handleAsync(async () => {
-    await new Promise(r => (typeof requestAnimationFrame !== "undefined" ? requestAnimationFrame : setTimeout)(r));
+    await new Promise(r => uewScheduleFrame(r));
   });
 }
 
