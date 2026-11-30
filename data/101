@@ -1,0 +1,7 @@
+[CrashReportClient]
+CrashReportClientVersion=1.0
+DataRouterUrl="https://unreal.backtrace.io/post/teamterriblegames/d0096eba25a04fe0d26f4cf78e554f9c37e8284c0e64e03b939772eec855fe46"
+
+[CrashContextProperties]
+CrashReportClientRichText="Eeep! It looks likes a crash has occurred. We are always working hard to squish bugs like these, so please help us track down and fix this crash by providing detailed information about what you were doing so that we may reproduce the crash and fix it quickly. \n\nYou can also contact us at support@teamterriblegames.com.\n\nThank you for your help in improving The Baby In Yellow.")
+;CrashReportClientRichText=NSLOCTEXT("BIYGlobals", "BIYCrashReportClientText", "Eeep! It looks likes a crash has occurred. We are always working hard to squish bugs like these, so please help us track down and fix this crash by providing detailed information about what you were doing so that we may reproduce the crash and fix it quickly. \n\nYou can also contact us at <a href = "mailto: support@teamterriblegames.com">support@teamterriblegames.com</a>.\n\nThank you for your help in improving The Baby In Yellow.")

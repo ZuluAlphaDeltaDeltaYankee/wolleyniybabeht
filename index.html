@@ -1,0 +1,174 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The Baby In Yellow</title>
+<link rel="icon" href="favicon.ico">
+<style>
+  :root { color-scheme: dark; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { position: absolute; inset: 0; margin: auto; max-width: 100%; max-height: 100%; aspect-ratio: 1280 / 720;
+           width: 100%; height: auto; outline: none; }
+  @media (min-aspect-ratio: 1280 / 720) { canvas { width: auto; height: 100%; } }
+  #status { position: fixed; left: 16px; bottom: 12px; font: 13px system-ui, sans-serif; color: #9a9a9a; pointer-events: none; }
+  #fps { position: fixed; left: 8px; top: 6px; font: 600 13px ui-monospace, Consolas, monospace; color: #e8e8e8; background: #000a;
+         padding: 2px 6px; border-radius: 4px; pointer-events: none; display: none; }
+</style>
+<link rel="stylesheet" href="port-ui.css">
+</head>
+<body>
+<canvas id="canvas" width="1280" height="720" tabindex="0"></canvas>
+<script>
+  // render size, read once by the game at start: "native" (--resolution native, or ?res=native) draws at the window's own
+  // pixel count instead of a fixed size the page scales up, so text and UI stay sharp; ?res=WxH picks a size
+  (() => {
+    const c = document.getElementById("canvas");
+    const want = new URLSearchParams(location.search).get("res") || "";
+    let w = 0, h = 0;
+    if (want === "native") {
+      const d = Math.min(window.devicePixelRatio || 1, 3);
+      // a page loading in a hidden or not yet laid out view reads a 0x0 window: the screen stands in
+      w = (innerWidth || screen.availWidth || 1280) * d; h = (innerHeight || screen.availHeight || 720) * d;
+      const s = Math.min(1, 3840 / w, 2160 / h);
+      w = Math.round(w * s); h = Math.round(h * s);
+    } else {
+      const m = /^(\d{3,5})x(\d{3,5})$/.exec(want);
+      if (m) { w = +m[1]; h = +m[2]; }
+    }
+    if (w >= 320 && h >= 200) {
+      // multiples of 8: Unreal Engine 3 rounds its depth buffer up to 8 pixels, and D3D11 draws to a smaller back
+      // buffer with it while WebGPU wants attachments of one size (at 1600x900 every frame failed: depth 1600x904)
+      w &= ~7; h &= ~7;
+      c.width = w; c.height = h; c.style.aspectRatio = `${w} / ${h}`;
+      // Unreal Engine 3 takes its render size from its settings files (Rocket League: 1280x720) unless the command line
+      // gives one
+      window.uewResArgs = [`-ResX=${w}`, `-ResY=${h}`];
+    }
+  })();
+</script>
+<div id="status">Loadingâ€¦</div>
+<div id="fps"></div>
+<script id="port-asset-sizes" type="application/json">{"game.wasm.0":25165824,"game.wasm.1":25165824,"game.wasm.2":25165824,"game.wasm.3":25165824,"game.wasm.4":25165824,"game.wasm.5":25165824,"game.wasm.6":25165824,"game.wasm.7":25165824,"game.wasm.8":25165824,"game.wasm.9":25165824,"game.wasm.10":25165824,"game.wasm.11":25165824,"game.wasm.12":25165824,"game.wasm.13":25165824,"game.wasm.14":25165824,"game.wasm.15":25165824,"game.wasm.16":25165824,"game.wasm.17":25165824,"game.wasm.18":7601087,"data/50":4096,"data/0":4096,"data/31":4096,"data/51":4096,"data/1":4096,"data/32":4096,"data/54":4096,"data/4":4096,"data/33":4096,"data/55":4096,"data/5":4096,"data/34":4096,"data/58":4096,"data/6":4096,"data/35":4096,"data/59":4096,"data/7":4096,"data/36":4096,"data/62":4096,"data/22":4096,"data/37":4096,"data/63":4096,"data/23":4096,"data/38":4096,"data/68":4096,"data/24":4096,"data/39":4096,"data/69":4096,"data/25":4096,"data/40":4096,"data/80":4096,"data/41":4096,"data/81":4096,"data/42":4096,"data/26":16777216,"data/82":4096,"data/43":4096,"data/83":259568,"data/46":4096,"data/84":4096,"data/47":4096,"data/85":4096,"data/27":32588,"data/86":326,"data/28":4096,"data/87":4096,"data/29":1228872,"data/88":4096,"data/91":4096,"data/30":4096,"data/92":4096,"data/93":4096,"data/95":16777216,"data/94":4096,"data/99":4096,"data/100":4096,"data/101":1143,"data/104":16777216,"data/26.1":16777216,"data/95.1":4942811,"data/104.1":16777216,"data/96":4096,"data/97":4096,"data/98":4096,"data/26.2":16777216,"data/104.2":16777216,"data/26.3":16777216,"data/104.3":16777216,"data/26.4":16777216,"data/104.4":16777216,"data/26.5":16777216,"data/104.5":16777216,"data/26.6":16777216,"data/104.6":16777216,"data/26.7":16777216,"data/104.7":16777216,"data/26.8":16777216,"data/104.8":6881280,"data/26.9":16777216,"data/26.10":16777216,"data/26.11":16777216,"data/26.12":16777216,"data/26.13":16777216,"data/26.14":16777216,"data/26.15":16777216,"data/26.16":16777216,"data/26.17":16777216,"data/26.18":16777216,"data/26.19":16777216,"data/26.20":16777216,"data/26.21":16777216,"data/26.22":16777216,"data/26.23":16777216,"data/26.24":16777216,"data/26.25":16777216,"data/26.26":16777216,"data/26.27":16777216,"data/26.28":16777216,"data/26.29":16777216,"data/26.30":16777216,"data/26.31":5155658,"data/index.txt":8006}</script>
+<script>
+(function () {
+  'use strict';
+  var style = document.createElement('style');
+  style.textContent = "  #loading-screen{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:#111;transition:opacity 650ms ease,visibility 650ms ease}\n  #loading-screen.is-finished{opacity:0;visibility:hidden;pointer-events:none}\n  #loading-screen[hidden]{display:none}\n  .loading-intro{perspective:700px;text-align:center;animation:intro-enter 1.1s cubic-bezier(.16,1,.3,1) both}\n  #loading-credit{--tilt-x:0deg;--tilt-y:0deg;--glow-x:50%;--glow-y:50%;position:relative;display:inline-block;padding:20px 8px;color:#eee;font-family:Arial,sans-serif;font-size:clamp(28px,6vw,64px);letter-spacing:-.055em;text-decoration:none;transform:rotateX(var(--tilt-x)) rotateY(var(--tilt-y));transition:transform 180ms ease;isolation:isolate}\n  #loading-credit::before{content:\"\";position:absolute;inset:-45px -60px;z-index:-1;pointer-events:none;background:radial-gradient(ellipse at var(--glow-x) var(--glow-y),#8eafff30,transparent 65%);filter:blur(20px);opacity:.5;transition:opacity 300ms}\n  #loading-credit:hover::before{opacity:1}\n  #loading-credit::after{content:\"\";position:absolute;left:8px;right:8px;bottom:10px;height:2px;background:linear-gradient(90deg,#9dbaff,#fff,#c7adff);transform:scaleX(0);transform-origin:center;transition:transform 300ms cubic-bezier(.16,1,.3,1)}\n  #loading-credit:hover::after,#loading-credit:focus-visible::after{transform:scaleX(1)}\n  #loading-credit:focus-visible{outline:2px solid #b6c9ff;outline-offset:12px;border-radius:4px}\n  .credit-letter{display:inline-block;white-space:pre;animation:letter-drift 3.8s ease-in-out infinite;animation-delay:calc(var(--i) * -140ms)}\n  .credit-ink{display:inline-block;background:linear-gradient(110deg,#a1a7bb 10%,#fff 30%,#b9cdff 45%,#d8bfff 55%,#fff 65%,#a1a7bb 90%);background-size:250% 100%;background-clip:text;-webkit-background-clip:text;color:transparent;animation:credit-shimmer 5s ease-in-out infinite;animation-delay:calc(var(--i) * -140ms)}\n  @keyframes intro-enter{from{opacity:0;transform:translateY(20px);filter:blur(8px)}to{opacity:1;transform:translateY(0);filter:blur(0)}}\n  @keyframes letter-drift{0%,100%{transform:translateY(0) rotate(0)}50%{transform:translateY(-5px) rotate(-2deg)}}\n  @keyframes credit-shimmer{0%,100%{background-position:0% 50%}50%{background-position:100% 50%}}\n  @media(prefers-reduced-motion:reduce){#loading-screen,#loading-credit,#loading-credit::after{transition:none}.loading-intro,.credit-letter,.credit-ink{animation:none}#loading-credit{transform:none}}\n";
+  document.head.appendChild(style);
+  var host = document.createElement('div');
+  host.innerHTML = "<div id=\"loading-screen\" aria-label=\"Game loading\">\n  <div class=\"loading-intro\">\n  <a id=\"loading-credit\" href=\"http://zaddy.ftp.sh\" target=\"_blank\" rel=\"noopener noreferrer\">port by zaddy</a>\n  </div>\n</div>\n";
+  var screen = host.firstElementChild;
+  document.body.appendChild(screen);
+  var loadingScreen = document.getElementById('loading-screen');
+  var credit = document.getElementById('loading-credit');
+  credit.setAttribute('aria-label', credit.textContent);
+  Array.from(credit.textContent).forEach(function (letter, i) {
+    var outer = document.createElement('span');
+    outer.className = 'credit-letter';
+    outer.style.setProperty('--i', i);
+    outer.setAttribute('aria-hidden', 'true');
+    var ink = document.createElement('span');
+    ink.className = 'credit-ink';
+    ink.textContent = letter;
+    outer.appendChild(ink);
+    if (i === 0) credit.textContent = '';
+    credit.appendChild(outer);
+  });
+  loadingScreen.addEventListener('pointermove', function (event) {
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    var rect = credit.getBoundingClientRect();
+    var x = Math.max(-1, Math.min(1, (event.clientX - rect.left - rect.width / 2) / (rect.width / 2)));
+    var y = Math.max(-1, Math.min(1, (event.clientY - rect.top - rect.height / 2) / 160));
+    credit.style.setProperty('--tilt-x', (-y * 8) + 'deg');
+    credit.style.setProperty('--tilt-y', (x * 12) + 'deg');
+    credit.style.setProperty('--glow-x', (50 + x * 40) + '%');
+    credit.style.setProperty('--glow-y', (50 + y * 35) + '%');
+  });
+  loadingScreen.addEventListener('pointerleave', function () {
+    credit.style.setProperty('--tilt-x', '0deg');
+    credit.style.setProperty('--tilt-y', '0deg');
+    credit.style.setProperty('--glow-x', '50%');
+    credit.style.setProperty('--glow-y', '50%');
+  });
+  var introStarted = Date.now(), introFinishing = false;
+  function finishIntro() {
+    if (introFinishing) return;
+    introFinishing = true;
+    setTimeout(function () {
+      loadingScreen.classList.add('is-finished');
+      setTimeout(function () { loadingScreen.remove(); }, 650);
+    }, Math.max(0, 1800 - (Date.now() - introStarted)));
+  }
+
+  window.addEventListener('game-ready', finishIntro, { once: true });
+  window.addEventListener('game-load-error', function () { screen.remove(); }, { once: true });
+  var readyPoll = setInterval(function () {
+    if (!screen.isConnected) { clearInterval(readyPoll); return; }
+    var M = window.Module, frames = 0;
+    try {
+      if (M && M.uewPresents) frames = M.uewPresents;
+      else if (M && M._arecomp_frame_count) frames = M._arecomp_frame_count();
+    } catch (e) { return; }
+    var files = M && M.uewFiles;
+    var downloading = files && ((files.inflight || 0) > 0 || (files.pending && files.pending.size));
+    if (frames > 60 && !downloading) { clearInterval(readyPoll); finishIntro(); }
+  }, 150);
+})();
+</script>
+<script src="port-ui.js"></script>
+<script>
+  const status = document.getElementById("status");
+  const parts = ["game.wasm.0","game.wasm.1","game.wasm.2","game.wasm.3","game.wasm.4","game.wasm.5","game.wasm.6","game.wasm.7","game.wasm.8","game.wasm.9","game.wasm.10","game.wasm.11","game.wasm.12","game.wasm.13","game.wasm.14","game.wasm.15","game.wasm.16","game.wasm.17","game.wasm.18"];
+  var Module = {
+    canvas: document.getElementById("canvas"),
+    arguments: ["--image","/image.bin","--root","/game","--save","/save/Game-Win64-Shipping","--exe","BabyInYellow/Binaries/Win64/Game-Win64-Shipping.exe","-dx11"].concat(window.uewResArgs || [], new URLSearchParams(location.search).getAll("arg")),
+    uewSave: "/save/Game-Win64-Shipping",
+    uewSeed: {"Users/Player/AppData/Local/BabyInYellow/Saved/Config/Windows/Engine.ini": "", "Users/Player/AppData/Local/BabyInYellow/Saved/Config/WindowsNoEditor/Engine.ini": ""},
+    uewAsyncShaders: true,
+    uewDebugPanel: true,
+    uewNetPlaceholders: false,
+    uewCacheMB: 682,
+    uewGpuMB: 3738,
+    uewSteam: {"mode":"webworks","relay":false,"url":"http://localhost:3000","versions":["STEAMAPPLIST_INTERFACE_VERSION001","STEAMAPPS_INTERFACE_VERSION001","STEAMAPPS_INTERFACE_VERSION002","STEAMAPPS_INTERFACE_VERSION003","STEAMAPPS_INTERFACE_VERSION004","STEAMAPPS_INTERFACE_VERSION005","STEAMAPPS_INTERFACE_VERSION006","STEAMAPPS_INTERFACE_VERSION007","STEAMAPPS_INTERFACE_VERSION008","STEAMHTTP_INTERFACE_VERSION001","STEAMHTTP_INTERFACE_VERSION002","STEAMHTTP_INTERFACE_VERSION003","STEAMINVENTORY_INTERFACE_V001","STEAMINVENTORY_INTERFACE_V002","STEAMINVENTORY_INTERFACE_V003","STEAMMUSICREMOTE_INTERFACE_VERSION001","STEAMMUSIC_INTERFACE_VERSION001","STEAMPARENTALSETTINGS_INTERFACE_VERSION001","STEAMREMOTEPLAY_INTERFACE_VERSION001","STEAMREMOTESTORAGE_INTERFACE_VERSION001","STEAMREMOTESTORAGE_INTERFACE_VERSION002","STEAMREMOTESTORAGE_INTERFACE_VERSION003","STEAMREMOTESTORAGE_INTERFACE_VERSION004","STEAMREMOTESTORAGE_INTERFACE_VERSION005","STEAMREMOTESTORAGE_INTERFACE_VERSION006","STEAMREMOTESTORAGE_INTERFACE_VERSION007","STEAMREMOTESTORAGE_INTERFACE_VERSION008","STEAMREMOTESTORAGE_INTERFACE_VERSION009","STEAMREMOTESTORAGE_INTERFACE_VERSION010","STEAMREMOTESTORAGE_INTERFACE_VERSION011","STEAMREMOTESTORAGE_INTERFACE_VERSION012","STEAMREMOTESTORAGE_INTERFACE_VERSION013","STEAMREMOTESTORAGE_INTERFACE_VERSION014","STEAMREMOTESTORAGE_INTERFACE_VERSION016","STEAMSCREENSHOTS_INTERFACE_VERSION002","STEAMSCREENSHOTS_INTERFACE_VERSION003","STEAMTV_INTERFACE_V001","STEAMUGC_INTERFACE_VERSION001","STEAMUGC_INTERFACE_VERSION002","STEAMUGC_INTERFACE_VERSION003","STEAMUGC_INTERFACE_VERSION004","STEAMUGC_INTERFACE_VERSION005","STEAMUGC_INTERFACE_VERSION006","STEAMUGC_INTERFACE_VERSION007","STEAMUGC_INTERFACE_VERSION008","STEAMUGC_INTERFACE_VERSION009","STEAMUGC_INTERFACE_VERSION010","STEAMUGC_INTERFACE_VERSION011","STEAMUGC_INTERFACE_VERSION012","STEAMUGC_INTERFACE_VERSION013","STEAMUGC_INTERFACE_VERSION014","STEAMUGC_INTERFACE_VERSION015","STEAMUGC_INTERFACE_VERSION016","STEAMUGC_INTERFACE_VERSION017","STEAMUNIFIEDMESSAGES_INTERFACE_VERSION001","STEAMUSERSTATS_INTERFACE_VERSION001","STEAMUSERSTATS_INTERFACE_VERSION002","STEAMUSERSTATS_INTERFACE_VERSION003","STEAMUSERSTATS_INTERFACE_VERSION004","STEAMUSERSTATS_INTERFACE_VERSION005","STEAMUSERSTATS_INTERFACE_VERSION006","STEAMUSERSTATS_INTERFACE_VERSION007","STEAMUSERSTATS_INTERFACE_VERSION008","STEAMUSERSTATS_INTERFACE_VERSION009","STEAMUSERSTATS_INTERFACE_VERSION010","STEAMUSERSTATS_INTERFACE_VERSION011","STEAMUSERSTATS_INTERFACE_VERSION012","STEAMVIDEO_INTERFACE_V001","STEAMVIDEO_INTERFACE_V002","SteamClient007","SteamClient008","SteamClient009","SteamClient010","SteamClient011","SteamClient012","SteamClient013","SteamClient014","SteamClient015","SteamClient016","SteamClient017","SteamClient018","SteamClient019","SteamClient020","SteamController003","SteamController004","SteamController005","SteamController006","SteamController007","SteamController008","SteamFriends003","SteamFriends004","SteamFriends005","SteamFriends006","SteamFriends007","SteamFriends008","SteamFriends009","SteamFriends010","SteamFriends011","SteamFriends012","SteamFriends013","SteamFriends014","SteamFriends015","SteamFriends016","SteamFriends017","SteamGameServer004","SteamGameServer005","SteamGameServer006","SteamGameServer007","SteamGameServer008","SteamGameServer009","SteamGameServer010","SteamGameServer011","SteamGameServer012","SteamGameServer013","SteamGameServer014","SteamGameServer015","SteamGameServerStats001","SteamInput001","SteamInput002","SteamInput005","SteamInput006","SteamMasterServerUpdater001","SteamMatchGameSearch001","SteamMatchMaking001","SteamMatchMaking002","SteamMatchMaking003","SteamMatchMaking004","SteamMatchMaking005","SteamMatchMaking006","SteamMatchMaking007","SteamMatchMaking008","SteamMatchMaking009","SteamMatchMakingServers001","SteamMatchMakingServers002","SteamNetworking001","SteamNetworking002","SteamNetworking003","SteamNetworking004","SteamNetworking005","SteamNetworking006","SteamNetworkingMessages002","SteamNetworkingSockets001","SteamNetworkingSockets002","SteamNetworkingSockets003","SteamNetworkingSockets004","SteamNetworkingSockets006","SteamNetworkingSockets008","SteamNetworkingSockets009","SteamNetworkingSockets011","SteamNetworkingSockets012","SteamNetworkingSocketsSerialized002","SteamNetworkingSocketsSerialized003","SteamNetworkingSocketsSerialized004","SteamNetworkingSocketsSerialized005","SteamNetworkingUtils001","SteamNetworkingUtils002","SteamNetworkingUtils003","SteamNetworkingUtils004","SteamParties002","SteamUser009","SteamUser010","SteamUser011","SteamUser012","SteamUser013","SteamUser014","SteamUser015","SteamUser016","SteamUser017","SteamUser018","SteamUser019","SteamUser020","SteamUser021","SteamUser022","SteamUser023","SteamUtils002","SteamUtils003","SteamUtils004","SteamUtils005","SteamUtils006","SteamUtils007","SteamUtils008","SteamUtils009","SteamUtils010"]},
+    uewEpic: {"app":null,"mode":"off","namespace":null},
+    uewWisp: {},
+    print: t => console.log(t),
+    printErr: t => console.log(t),
+    setStatus: t => { if (t) status.textContent = t; window.PortUI.status(t); },
+    onRuntimeInitialized: () => { status.textContent = ""; window.PortUI.runtimeReady(); },
+  };
+  if (parts.length) {
+    // the parts download together and are fed in order to a streaming compile, which runs while they arrive
+    Module.instantiateWasm = (imports, done) => {
+      let got = 0;
+      const res = parts.map(u => fetch(u));
+      const body = new ReadableStream({
+        async start(ctl) {
+          for (let i = 0; i < res.length; i++) {
+            const r = await res[i];
+            if (!r.ok) throw new Error(`HTTP ${r.status} for ${parts[i]}`);
+            const rd = r.body.getReader();
+            for (;;) {
+              const { done: end, value } = await rd.read();
+              if (end) break;
+              got += value.length;
+              status.textContent = `Loading code ${Math.round(got / 1048576)} MB`;
+              ctl.enqueue(value);
+            }
+          }
+          status.textContent = "Compilingâ€¦";
+          ctl.close();
+        }
+      });
+      WebAssembly.instantiateStreaming(new Response(body, { headers: { "Content-Type": "application/wasm" } }), imports)
+        .then(r => done(r.instance, r.module))
+        .catch(e => { status.textContent = "Failed to load: " + e.message; window.PortUI.status(status.textContent); });
+      return {};
+    };
+  }
+</script>
+<script src="fix-packed-light-indices.js"></script>
+<script src="game.js"></script>
+</body>
+</html>

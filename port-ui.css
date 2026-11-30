@@ -1,0 +1,10 @@
+
+#status { display:none !important; }
+#fps { display:block !important; position:fixed; z-index:30; top:0; left:0; padding:3px 5px; margin:0; border-radius:0 0 3px 0; color:#f4edd4; background:transparent; font:600 12px/1.2 "Trebuchet MS",Arial,sans-serif; pointer-events:none; }
+#port-loader { position:fixed; z-index:25; bottom:max(24px,env(safe-area-inset-bottom)); left:50%; transform:translateX(-50%); width:min(340px,78vw); margin:22px auto 0; pointer-events:none; color:#b5bdd3; font:400 11px/1.6 ui-monospace,monospace; text-align:center; letter-spacing:.08em; transition:opacity .6s; }
+.loading-intro #port-loader {position:static;transform:none;}
+#port-loader[hidden] {display:block;opacity:0;visibility:hidden;}
+.port-loader-track {margin-top:14px;height:2px;border-radius:2px;background:rgba(185,205,255,.13);overflow:hidden;}
+#port-loader-fill {height:100%;width:0;background:linear-gradient(90deg,#9dbaff,#eef3ff,#c7adff);box-shadow:0 0 12px #b9cdff80;border-radius:2px;transition:width .3s ease;}
+#port-loader-detail {display:none;}
+@media(prefers-reduced-motion:reduce) {#port-loader,#port-loader-fill {transition:none;}}
